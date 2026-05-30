@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="八字命盘初析移动端落地页，免费查看未来90天阶段性提醒。" />
+    <title>八字详批 | 命盘初析</title>
+    <link rel="stylesheet" href="src/styles.css" />
+  </head>
+  <body>
+    <main class="page-shell">
+      <section class="phone-frame" aria-label="八字详批测算落地页" id="app"></section>
+    </main>
+
+    <script>
+      const app = document.getElementById("app");
+      const birthHours = [
+        "子时 23:00-00:59",
+        "丑时 01:00-02:59",
+        "寅时 03:00-04:59",
+        "卯时 05:00-06:59",
+        "辰时 07:00-08:59",
+        "巳时 09:00-10:59",
+        "午时 11:00-12:59",
+        "未时 13:00-14:59",
+        "申时 15:00-16:59",
+        "酉时 17:00-18:59",
+        "戌时 19:00-20:59",
+        "亥时 21:00-22:59",
+        "不确定",
+      ];
+      const loadingSteps = ["校准出生信息", "排布四柱命盘", "分析五行强弱", "匹配未来90天流年提醒"];
+      const state = {
+        step: "home",
+        form: { nickname: "", gender: "", birthDate: "", birthHour: "", birthplace: "" },
+        touched: false,
+      };
+
+      function escapeHtml(value) {
+        return String(value).replace(/[&<>"']/g, (char) => ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#039;",
+        })[char]);
+      }
+
+      function validForm() {
+        return state.form.nickname.trim()
+          && state.form.gender
+          && state.form.birthDate
+          && state.form.birthHour
+          && state.form.birthplace.trim();
+      }
+
+      function buildPreview() {
+        const month = state.form.birthDate ? Number(state.form.birthDate.slice(5, 7)) : 1;
+        const spring = month >= 2 && month <= 5;
+        return {
+          personality: state.form.gender === "male"
+            ? "你更容易在责任感和自我要求之间拉扯，遇到重要选择时会先评估稳定性，再决定是否投入。"
+            : "你对关系中的细节感受较敏锐，近期更适合把真实需求说清楚，而不是独自消化压力。",
+          trend: spring
+            ? "近期适合主动整理计划，尤其在沟通、学习和资源链接上，可能出现值得把握的小窗口。"
+            : "近期更适合稳住节奏，先完成已有承诺，再选择新的方向，避免被短期情绪推着走。",
+        };
+      }
+
+      function setStep(step) {
+        state.step = step;
+        render();
+        if (step === "form") {
+          requestAnimationFrame(() => document.getElementById("birth-form").scrollIntoView({ behavior: "smooth" }));
+        } else {
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+      }
+
+      function startLoading() {
+        setStep("loading");
+        let index = 0;
+        const tick = setInterval(() => {
+          index += 1;
+          renderLoading(index);
+          if (index >= loadingSteps.length - 1) {
+            clearInterval(tick);
+          }
+        }, 1350);
+        setTimeout(() => setStep("preview"), 5800);
+      }
+
+      function pageChrome(content) {
+        return `
+          ${hero()}
+          ${trustBar()}
+          ${proofTicker()}
+          ${content}
+          ${state.step === "preview" ? paywall() : reportCatalog()}
+          ${testimonials()}
+          ${faq()}
+          ${disclaimer()}
+          ${stickyCta()}
+        `;
+      }
+
+      function hero() {
+        return `
+          <header class="hero">
+            <div class="top-ribbon">
+              <span>今日广告专属入口</span>
+              <b>剩余 36 个免费初析名额</b>
+            </div>
+            <div class="celestial-map" aria-hidden="true"><span>命</span></div>
+            <p class="eyebrow">八字详批 · 感情 · 财运 · 事业 · 婚姻</p>
+            <h1>你未来90天，哪件事最容易出现转机？</h1>
+            <p class="hero-copy">根据出生信息生成八字命盘初析，先免费查看关键提示，再决定是否解锁完整报告。</p>
+            <div class="intent-chips" aria-label="关注方向">
+              <span>感情关系</span>
+              <span>事业机会</span>
+              <span>财运节奏</span>
+              <span>婚姻倾向</span>
+            </div>
+            <button class="primary-button" data-action="start">立即开始测算</button>
+            <div class="hero-metrics" aria-label="用户信任指标">
+              <span><strong>286,491</strong>人已测</span>
+              <span><strong>4.8</strong>用户评分</span>
+              <span><strong>今日36</strong>个免费名额</span>
+            </div>
+          </header>
+        `;
+      }
+
+      function proofTicker() {
+        return `
+          <section class="proof-ticker" aria-label="实时测算动态">
+            <span>刚刚  上海用户完成感情初析</span>
+            <span>2分钟前  广州用户查看事业提醒</span>
+          </section>
+        `;
+      }
+
+      function trustBar() {
+        return `
+          <section class="trust-bar" aria-label="服务特点">
+            <div><b>隐私保护</b><span>仅用于生成报告</span></div>
+            <div><b>分步分析</b><span>命盘/五行/流年</span></div>
+            <div><b>样例可查</b><span>先看再决定</span></div>
+          </section>
+        `;
+      }
+
+      function teaser() {
+        return `
+          <section class="panel teaser">
+            <div class="section-heading"><span>今日初析</span><h2>先给你一段免费结果，不满意不用解锁</h2></div>
+            <div class="teaser-grid">
+              <article><b>性格底色</b><p>你在亲密关系和职场中更容易被哪种模式影响。</p></article>
+              <article><b>近期走势</b><p>未来90天适合主动推进、观察等待或调整节奏。</p></article>
+              <article><b>关键建议</b><p>以五行倾向给出阶段性提醒，仅作参考。</p></article>
+            </div>
+            <div class="mini-process">
+              <span><b>1</b>填出生信息</span>
+              <span><b>2</b>生成命盘</span>
+              <span><b>3</b>看免费预览</span>
+            </div>
+            <button class="ghost-button" data-action="start">30秒生成我的初析</button>
+          </section>
+        `;
+      }
+
+      function formPanel() {
+        return `
+          <section class="panel form-panel" id="birth-form">
+            <div class="section-heading"><span>生成专属命盘</span><h2>请填写你的出生信息</h2></div>
+            <label>昵称或姓名
+              <input name="nickname" value="${escapeHtml(state.form.nickname)}" placeholder="例如：小林" />
+            </label>
+            <div class="gender-row" role="radiogroup" aria-label="性别">
+              <button class="${state.form.gender === "female" ? "selected" : ""}" data-gender="female" type="button">女</button>
+              <button class="${state.form.gender === "male" ? "selected" : ""}" data-gender="male" type="button">男</button>
+            </div>
+            <label>出生日期
+              <input name="birthDate" type="date" value="${escapeHtml(state.form.birthDate)}" />
+            </label>
+            <label>出生时辰
+              <select name="birthHour">
+                <option value="">请选择时辰</option>
+                ${birthHours.map((item) => `<option value="${item}" ${state.form.birthHour === item ? "selected" : ""}>${item}</option>`).join("")}
+              </select>
+            </label>
+            <label>出生地点
+              <input name="birthplace" value="${escapeHtml(state.form.birthplace)}" placeholder="例如：上海市" />
+            </label>
+            ${state.touched && !validForm() ? `<p class="form-error">请完整填写信息后再生成命盘初析。</p>` : ""}
+            <button class="primary-button full-width" data-action="submit" type="button">开始排盘分析</button>
+            <p class="microcopy">出生信息只用于本次报告生成，不会展示给其他用户。</p>
+          </section>
+        `;
+      }
+
+      function renderLoading(index = 0) {
+        app.innerHTML = `
+          <section class="loading-screen">
+            <div class="rotating-chart" aria-hidden="true"><span>八字</span></div>
+            <h2>正在生成你的命盘初析</h2>
+            <p>${loadingSteps[index] || loadingSteps[0]}</p>
+            <div class="progress-track"><span style="width:${Math.min(100, (index + 1) * 26)}%"></span></div>
+            <ul>${loadingSteps.map((item, stepIndex) => `<li class="${stepIndex <= index ? "done" : ""}">${item}</li>`).join("")}</ul>
+          </section>
+        `;
+      }
+
+      function previewReport() {
+        const report = buildPreview();
+        const name = escapeHtml(state.form.nickname || "你");
+        return `
+          <section class="panel preview-panel">
+            <div class="report-stamp">初析</div>
+            <div class="section-heading"><span>${name}的免费预览</span><h2>未来90天的阶段性提醒</h2></div>
+            <article class="report-card"><b>性格底色</b><p>${report.personality}</p></article>
+            <article class="report-card"><b>近期走势</b><p>${report.trend}</p></article>
+            <article class="locked-card"><b>完整报告还包含 12 项详批</b><p>感情推进、事业机会、财运节奏、婚姻倾向、贵人方位、年度提醒等。</p></article>
+            <button class="primary-button full-width" data-action="pay">解锁完整人生详批报告</button>
+          </section>
+        `;
+      }
+
+      function paywall() {
+        return `
+          <section class="panel paywall">
+            <div class="section-heading"><span>完整报告</span><h2>已为你生成 18 页详批</h2></div>
+            <div class="price-box"><span>限时体验价</span><strong>¥29.9</strong><del>原价 ¥98</del></div>
+            <div class="countdown">优惠保留 09:48</div>
+            <ul class="catalog-list">
+              <li>四柱命盘与五行强弱</li><li>未来90天关键提醒</li><li>感情关系与沟通建议</li><li>事业节奏与机会窗口</li><li>财运倾向与消费提醒</li>
+            </ul>
+            <button class="primary-button full-width" data-action="pay">立即解锁完整报告</button>
+          </section>
+        `;
+      }
+
+      function reportCatalog() {
+        return `
+          <section class="panel catalog">
+            <div class="section-heading"><span>报告目录</span><h2>从命盘看阶段节奏</h2></div>
+            <div class="catalog-list two-column">
+              <span>八字排盘</span><span>五行倾向</span><span>感情模式</span><span>事业节奏</span><span>财运提醒</span><span>婚姻参考</span>
+            </div>
+          </section>
+        `;
+      }
+
+      function testimonials() {
+        return `
+          <section class="panel testimonials">
+            <div class="section-heading"><span>用户反馈</span><h2>这些是示例评价</h2></div>
+            <article class="quote"><b>Lina</b><p>报告不是吓人的那种，更像把最近的关系和工作状态梳理清楚了。</p></article>
+            <article class="quote"><b>Chen</b><p>先看免费预览再决定解锁，目录比较清楚，建议也偏温和。</p></article>
+            <article class="quote"><b>M.</b><p>喜欢未来90天提醒，适合当作自我复盘参考。</p></article>
+          </section>
+        `;
+      }
+
+      function faq() {
+        return `
+          <section class="panel faq">
+            <div class="section-heading"><span>常见问题</span><h2>测算前你可能想知道</h2></div>
+            <details open><summary>出生时辰不确定怎么办？</summary><p>可以选择“不确定”，系统会生成更偏泛化的阶段性提醒。</p></details>
+            <details><summary>报告可以作为现实决策依据吗？</summary><p>不建议。内容仅供娱乐和自我观察参考，不构成任何现实决策建议。</p></details>
+            <details><summary>会保存我的出生信息吗？</summary><p>当前演示版只保存在本地页面状态中，刷新后会清空。</p></details>
+          </section>
+        `;
+      }
+
+      function disclaimer() {
+        return `<footer class="disclaimer"><b>免责声明</b><p>本测算内容仅供娱乐和参考，不构成现实决策建议。请结合自身情况理性看待。</p></footer>`;
+      }
+
+      function stickyCta() {
+        const label = state.step === "preview" ? "解锁完整人生详批报告" : "免费查看我的命盘初析";
+        const action = state.step === "preview" ? "pay" : "start";
+        return `<div class="sticky-cta"><button class="primary-button" data-action="${action}">${label}</button></div>`;
+      }
+
+      function modal() {
+        document.body.insertAdjacentHTML("beforeend", `
+          <div class="modal-backdrop" role="dialog" aria-modal="true" aria-label="解锁完整报告">
+            <div class="modal">
+              <button class="modal-close" data-action="close" aria-label="关闭">×</button>
+              <span class="modal-kicker">完整报告待解锁</span>
+              <h2>你的详批报告已生成</h2>
+              <p>演示版不接入真实支付。正式上线时可在这里接入 Stripe、微信或第三方收银台。</p>
+              <div class="price-box compact"><span>体验价</span><strong>¥29.9</strong><del>¥98</del></div>
+              <button class="primary-button full-width" data-action="close">我知道了</button>
+            </div>
+          </div>
+        `);
+      }
+
+      function render() {
+        if (state.step === "loading") {
+          renderLoading(0);
+          return;
+        }
+        const content = state.step === "home" ? teaser() : `${formPanel()}${state.step === "preview" ? previewReport() : ""}`;
+        app.innerHTML = pageChrome(content);
+      }
+
+      document.addEventListener("input", (event) => {
+        const target = event.target;
+        if (!target.name) return;
+        state.form[target.name] = target.value;
+      });
+
+      document.addEventListener("change", (event) => {
+        const target = event.target;
+        if (!target.name) return;
+        state.form[target.name] = target.value;
+      });
+
+      document.addEventListener("click", (event) => {
+        const target = event.target.closest("[data-action], [data-gender]");
+        if (!target) return;
+        if (target.dataset.gender) {
+          state.form.gender = target.dataset.gender;
+          render();
+          document.getElementById("birth-form").scrollIntoView({ block: "start" });
+          return;
+        }
+        if (target.dataset.action === "start") setStep("form");
+        if (target.dataset.action === "submit") {
+          state.touched = true;
+          if (validForm()) startLoading();
+          else render();
+        }
+        if (target.dataset.action === "pay") modal();
+        if (target.dataset.action === "close") target.closest(".modal-backdrop").remove();
+      });
+
+      render();
+    </script>
+  </body>
+</html>
